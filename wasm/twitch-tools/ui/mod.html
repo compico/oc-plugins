@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Twitch chat (moderation)</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  html, body { margin: 0; height: 100%; background: transparent; overflow: hidden; }
+  #chat { position: absolute; inset: 0; display: flex; flex-direction: column; overflow: hidden; }
+  .msg { flex: none; word-wrap: break-word; overflow-wrap: anywhere; transition: opacity .6s; }
+  .msg.fade { opacity: 0; }
+  .msg .emote { height: 1.4em; vertical-align: middle; margin: 0 .05em; }
+  .msg.action .text { font-style: italic; }
+  #hint[hidden] { display: none; }
+  #hint { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; text-align: center;
+          color: #fff; font: 16px system-ui, sans-serif; background: rgba(0,0,0,.45); padding: 12px; box-sizing: border-box; }
+  .msg .more { position: absolute; top: 2px; right: 4px; width: 24px; height: 24px; line-height: 20px; padding: 0; border: 0; border-radius: 4px;
+               background: transparent; color: #e8e8ec; font-size: 18px; cursor: pointer; opacity: .45; }
+  .msg:hover .more, .msg .more:focus-visible { opacity: 1; background: rgba(255,255,255,.12); }
+  #pop { position: fixed; z-index: 10; min-width: 190px; padding: 4px; background: #26262e; border: 1px solid #3a3a46; border-radius: 8px;
+         box-shadow: 0 6px 20px rgba(0,0,0,.5); font: 13px system-ui, sans-serif; color: #e8e8ec; }
+  #pop .ph { padding: 4px 8px 6px; color: #9a9aa6; font-size: 12px; border-bottom: 1px solid #3a3a46; margin-bottom: 4px;
+             overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 260px; }
+  #pop .it { display: block; width: 100%; padding: 6px 8px; border: 0; border-radius: 5px; background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+  #pop .it:hover { background: #34343f; }
+  #pop .it.danger { color: #ff6b6b; }
+  #pop .row { display: flex; align-items: center; gap: 4px; padding: 2px 4px 2px 8px; }
+  #pop .row span { flex: 1; color: #9a9aa6; }
+  #pop .it.t { width: auto; padding: 4px 8px; text-align: center; background: #30303a; }
+  #pending { position: absolute; left: 50%; bottom: 8px; transform: translateX(-50%); padding: 4px 10px; border-radius: 12px; background: #9146ff; color: #fff;
+             font: 12px system-ui, sans-serif; pointer-events: none; }
+  #toast { position: absolute; left: 8px; right: 8px; top: 8px; padding: 6px 10px; border-radius: 6px; background: #26262e; color: #e8e8ec;
+           font: 13px system-ui, sans-serif; border: 1px solid #3a3a46; }
+  #toast.bad { border-color: #ff6b6b; color: #ff9b9b; }
+  #pending[hidden], #toast[hidden] { display: none; }
+</style>
+</head>
+<body>
+<div id="chat"></div>
+<div id="hint" hidden></div>
+<div id="pending" hidden></div>
+<div id="toast" hidden></div>
+<script src="/plugin-sdk/oc.js"></script>
+<script src="chat.js"></script>
+<script src="mod.js"></script>
+</body>
+</html>

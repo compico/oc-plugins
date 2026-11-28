@@ -118,3 +118,16 @@ func (h *History) Messages() []ocplugin.ChatMessage {
 
 // Status — последнее известное состояние связи с чатом.
 func (h *History) Status() Status { return h.status }
+
+// Find ищет сообщение по id среди помнимых.
+func (h *History) Find(id string) (ocplugin.ChatMessage, bool) {
+	if id == "" {
+		return ocplugin.ChatMessage{}, false
+	}
+	for i := len(h.msgs) - 1; i >= 0; i-- {
+		if h.msgs[i].ID == id {
+			return h.msgs[i], true
+		}
+	}
+	return ocplugin.ChatMessage{}, false
+}
