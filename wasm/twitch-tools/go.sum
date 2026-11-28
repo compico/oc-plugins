@@ -1,2 +1,2 @@
-github.com/compico/overlaycomposer/pkg/ocplugin v0.0.0-20261128025524-d3215f0ebc4f h1:IaMfheIJNNJpUxpKLT+GOSkIl4MtsgBZ+63DkkmWB84=
-github.com/compico/overlaycomposer/pkg/ocplugin v0.0.0-20261128025524-d3215f0ebc4f/go.mod h1:vN3OMuM6MaySeVreHAbDOPmokRzSbam0GCq8UerWCvw=
+github.com/compico/overlaycomposer/pkg/ocplugin v0.0.0-20261128203030-328f45670eca h1:ZDeKc+M7cJOQ+C6J8Vwk70BJW+lrJiqV+zAO5Sz4MxQ=
+github.com/compico/overlaycomposer/pkg/ocplugin v0.0.0-20261128203030-328f45670eca/go.mod h1:vN3OMuM6MaySeVreHAbDOPmokRzSbam0GCq8UerWCvw=
