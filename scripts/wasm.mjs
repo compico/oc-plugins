@@ -17,12 +17,12 @@ import { checkChangelog, upTo } from "./changelog.mjs";
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
 const WASM = join(ROOT, "wasm");
 const DIST = join(ROOT, "dist");
-const PERMS = new Set(["storage", "net.http", "net.local", "twitch.redemption", "timer", "events.publish", "chat.send", "chat.command.read", "chat.read", "chat.moderate"]);
+const PERMS = new Set(["storage", "net.http", "net.local", "twitch.redemption", "timer", "events.publish", "chat.send", "chat.command.read", "chat.read", "chat.moderate", "twitch.channel"]);
 const EVENTS = new Set(["twitch.redemption", "chat.command", "chat.message", "timer", "http.response"]);
 // Версия API плагинов (internal/wasmplugins/meta.go: APIVersion): максимальная, которую понимает OC, и с какой версии доступны право и событие.
 const SURFACES = new Set(["overlay", "dashboard", "deck"]);
 const MAX_API = 2;
-const PERM_API = { "chat.read": 2, "chat.moderate": 2 };
+const PERM_API = { "chat.read": 2, "chat.moderate": 2, "twitch.channel": 2 };
 const EVENT_API = { "chat.message": 2 };
 
 export function pluginIds() {

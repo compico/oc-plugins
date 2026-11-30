@@ -10,12 +10,13 @@
 package main
 
 import (
+	"errors"
 	"fmt"
 
 	"github.com/compico/overlaycomposer/pkg/ocplugin"
 )
 
-const version = "0.2.0"
+const version = "0.3.0"
 
 // topicChat — топик событий для виджетов: ChatEvent как его прислал OC.
 const topicChat = "chat"
@@ -30,12 +31,14 @@ var hist = NewHistory(DefaultHistory)
 func init() {
 	p := ocplugin.New(ocplugin.Meta{
 		ID: "twitch-tools", Name: "Twitch tools", Version: version, Author: "compico",
-		Description: "Всё для Twitch в одном плагине. Сейчас — виджет чата: ники, смайлы, шрифты, цвета и фон настраиваются в редакторе; чат читается на сервере и хранится в плагине, поэтому виден сразу после открытия. В Dashboard — тот же чат с модерацией: удалить сообщение, timeout, бан. Новые возможности (настройка стрима и другое) появятся здесь же.",
-		Permissions: []string{ocplugin.PermChatRead, ocplugin.PermPublish, ocplugin.PermChatModerate}, // events.publish: по нему виджет получает новые сообщения; chat.moderate — удаление, timeout и бан из Dashboard
+		Description: "Всё для Twitch в одном плагине. Сейчас — виджет чата: ники, смайлы, шрифты, цвета и фон настраиваются в редакторе; чат читается на сервере и хранится в плагине, поэтому виден сразу после открытия. В Dashboard — тот же чат с модерацией (удалить сообщение, timeout, бан) и «Stream info»: название и категория стрима с быстрым поиском категорий. Новые возможности появятся здесь же.",
+		Permissions: []string{ocplugin.PermChatRead, ocplugin.PermPublish, ocplugin.PermChatModerate, ocplugin.PermChannel, ocplugin.PermStorage}, // events.publish: по нему виджет получает новые сообщения; chat.moderate — удаление, timeout и бан из Dashboard; twitch.channel — название и категория стрима; storage — недавние категории
 		Events:      []ocplugin.EventDecl{{ID: topicChat, Name: "Chat events", Description: "Сообщения чата и их удаление: message, delete, clear, status"}},
 		Widgets: []ocplugin.Widget{{ID: "chat", Name: "Twitch chat", Entry: "index.html", Width: 480, Height: 600, Settings: widgetSettings(), Surfaces: []string{ocplugin.SurfaceOverlay}},
 			// Dashboard: тот же код отображения (ui/chat.js) плюс меню модерации у сообщений; настроек нет — Dashboard их не передаёт.
 			{ID: "chat-mod", Name: "Twitch chat (moderation)", Entry: "mod.html", Width: 480, Height: 600, Surfaces: []string{ocplugin.SurfaceDashboard}},
+			// Dashboard: название и категория стрима.
+			{ID: "stream", Name: "Stream info", Entry: "stream.html", Width: 480, Height: 220, Surfaces: []string{ocplugin.SurfaceDashboard}},
 		},
 		ConfigSchema: map[string]any{
 			"historySize": map[string]any{
@@ -75,6 +78,32 @@ func init() {
 			return c.Error(502, err.Error()) // Twitch или хост: «connect it again», «rate limit exceeded», отказ Twitch
 		}
 		return c.JSON(200, map[string]any{"ok": true})
+	})
+
+	// Название и категория стрима из Dashboard (см. stream.go).
+	catalog := NewCatalog()
+	p.GET("/stream", func(c *ocplugin.Ctx) error {
+		ci, err := hostGetChannel()
+		if err != nil {
+			return c.Error(502, err.Error())
+		}
+		return c.JSON(200, ci)
+	})
+	p.POST("/stream", func(c *ocplugin.Ctx) error {
+		var req StreamRequest
+		if err := c.Bind(&req); err != nil {
+			return c.Error(400, "bad request")
+		}
+		if err := UpdateStream(catalog, req); err != nil {
+			if errors.Is(err, errNothing) {
+				return c.Error(400, err.Error())
+			}
+			return c.Error(502, err.Error()) // Twitch или хост: «connect it again», «rate limit exceeded», отказ Twitch
+		}
+		return c.JSON(200, map[string]any{"ok": true})
+	})
+	p.GET("/categories", func(c *ocplugin.Ctx) error {
+		return c.JSON(200, map[string]any{"categories": catalog.Suggest(c.Query("q"))})
 	})
 
 	// История и последнее состояние связи: виджет берёт их при открытии, затем живёт по подписке на topicChat.
