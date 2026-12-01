@@ -4,13 +4,18 @@
   // плагин (аббревиатуры, недавние, популярные). Отправляется только то, что изменено.
   var DEBOUNCE_MS = 400, TITLE_MAX = 140;
   var $ = function (id) { return document.getElementById(id); };
-  var title = $("title"), cat = $("cat"), list = $("list"), save = $("save"), msg = $("msg"), count = $("count");
-  var current = { title: "", gameId: "", gameName: "" }; // что сейчас на Twitch
+  var title = $("title"), cat = $("cat"), list = $("list"), save = $("save"), msg = $("msg"), count = $("count"), art = $("art");
+  var current = { title: "", gameId: "", gameName: "", boxArt: "" }; // что сейчас на Twitch
   var picked = null;     // выбранная в списке категория {id, name}; null — не меняли
   var items = [], active = -1, seq = 0, timer = 0, loaded = false;
 
   function say(text, cls) { msg.textContent = text || ""; msg.className = cls || ""; }
   function esc(s) { return s.replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
+
+  // Картинка категории: только с CDN Twitch (хост отдаёт такие же адреса, это вторая проверка).
+  var ART_HOST = "https://static-cdn.jtvnw.net/";
+  function safeArt(u) { return typeof u === "string" && u.indexOf(ART_HOST) === 0 ? u : ""; }
+  function setArt(u) { u = safeArt(u); art.hidden = !u; if (u) art.src = u; else art.removeAttribute("src"); }
 
   function dirty() {
     var titleChanged = loaded && title.value.trim() !== current.title && title.value.trim() !== "";
@@ -43,7 +48,8 @@
       var li = document.createElement("li");
       li.setAttribute("role", "option"); li.id = "opt" + i;
       li.setAttribute("aria-selected", i === active ? "true" : "false");
-      li.innerHTML = highlight(c.name, q);
+      var a = safeArt(c.boxArt);
+      li.innerHTML = (a ? '<img class="th" alt="" src="' + esc(a) + '">' : '<span class="th"></span>') + "<span>" + highlight(c.name, q) + "</span>";
       li.onmousedown = function (e) { e.preventDefault(); choose(c); }; // раньше blur поля
       list.appendChild(li);
     });
@@ -56,7 +62,7 @@
     var el = $("opt" + active); if (el && el.scrollIntoView) el.scrollIntoView({ block: "nearest" });
   }
   function choose(c) {
-    picked = c; cat.value = c.name; show(false); say(""); refresh();
+    picked = c; cat.value = c.name; setArt(c.boxArt); show(false); say(""); refresh();
   }
 
   function search() {
@@ -90,10 +96,10 @@
 
   // ---- загрузка и сохранение ----
   function applyCurrent(ci) {
-    current = { title: ci.title || "", gameId: ci.gameId || "", gameName: ci.gameName || "" };
+    current = { title: ci.title || "", gameId: ci.gameId || "", gameName: ci.gameName || "", boxArt: ci.boxArt || "" };
     loaded = true;
     if (document.activeElement !== title) title.value = current.title;
-    if (document.activeElement !== cat) { cat.value = current.gameName; picked = null; }
+    if (document.activeElement !== cat) { cat.value = current.gameName; picked = null; setArt(current.boxArt); }
     cat.placeholder = current.gameName || "Search a category (for example: ds, minecraft)";
     refresh();
   }
@@ -117,7 +123,7 @@
       if (r.status >= 400) { say((r.body && r.body.error) || "Failed (" + r.status + ")", "bad"); refresh(); return; }
       say("Saved", "ok");
       if (body.title !== undefined) current.title = body.title;
-      if (body.gameId !== undefined) { current.gameId = body.gameId; current.gameName = body.gameName; }
+      if (body.gameId !== undefined) { current.gameId = body.gameId; current.gameName = body.gameName; current.boxArt = safeArt(picked && picked.boxArt); }
       picked = null; items = [];
       refresh(); load();
       setTimeout(function () { if (msg.className === "ok") say(""); }, 3000);

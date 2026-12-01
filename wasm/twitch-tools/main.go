@@ -16,7 +16,7 @@ import (
 	"github.com/compico/overlaycomposer/pkg/ocplugin"
 )
 
-const version = "0.3.0"
+const version = "0.4.0"
 
 // topicChat — топик событий для виджетов: ChatEvent как его прислал OC.
 const topicChat = "chat"
@@ -32,7 +32,7 @@ func init() {
 	p := ocplugin.New(ocplugin.Meta{
 		ID: "twitch-tools", Name: "Twitch tools", Version: version, Author: "compico",
 		Description: "Всё для Twitch в одном плагине. Сейчас — виджет чата: ники, смайлы, шрифты, цвета и фон настраиваются в редакторе; чат читается на сервере и хранится в плагине, поэтому виден сразу после открытия. В Dashboard — тот же чат с модерацией (удалить сообщение, timeout, бан) и «Stream info»: название и категория стрима с быстрым поиском категорий. Новые возможности появятся здесь же.",
-		Permissions: []string{ocplugin.PermChatRead, ocplugin.PermPublish, ocplugin.PermChatModerate, ocplugin.PermChannel, ocplugin.PermStorage}, // events.publish: по нему виджет получает новые сообщения; chat.moderate — удаление, timeout и бан из Dashboard; twitch.channel — название и категория стрима; storage — недавние категории
+		Permissions: []string{ocplugin.PermChatRead, ocplugin.PermPublish, ocplugin.PermChatModerate, ocplugin.PermChannel, ocplugin.PermStorage, ocplugin.PermChatAsStreamer}, // events.publish: по нему виджет получает новые сообщения; chat.moderate — удаление, timeout и бан из Dashboard; twitch.channel — название и категория стрима; storage — недавние категории; chat.sendAsStreamer — сообщения от имени стримера из чата Dashboard
 		Events:      []ocplugin.EventDecl{{ID: topicChat, Name: "Chat events", Description: "Сообщения чата и их удаление: message, delete, clear, status"}},
 		Widgets: []ocplugin.Widget{{ID: "chat", Name: "Twitch chat", Entry: "index.html", Width: 480, Height: 600, Settings: widgetSettings(), Surfaces: []string{ocplugin.SurfaceOverlay}},
 			// Dashboard: тот же код отображения (ui/chat.js) плюс меню модерации у сообщений; настроек нет — Dashboard их не передаёт.
@@ -76,6 +76,21 @@ func init() {
 				return c.Error(400, err.Error())
 			}
 			return c.Error(502, err.Error()) // Twitch или хост: «connect it again», «rate limit exceeded», отказ Twitch
+		}
+		return c.JSON(200, map[string]any{"ok": true})
+	})
+
+	// Сообщение стримера из чата Dashboard (см. send.go).
+	p.POST("/send", func(c *ocplugin.Ctx) error {
+		var req SendRequest
+		if err := c.Bind(&req); err != nil {
+			return c.Error(400, "bad request")
+		}
+		if err := Send(req); err != nil {
+			if errors.Is(err, errBadText) {
+				return c.Error(400, err.Error())
+			}
+			return c.Error(502, err.Error()) // хост: «permission denied», «rate limit exceeded», нет аккаунта стримера
 		}
 		return c.JSON(200, map[string]any{"ok": true})
 	})

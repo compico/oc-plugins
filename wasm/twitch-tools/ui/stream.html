@@ -11,7 +11,11 @@
   label .count { float: right; }
   input[type=text] { box-sizing: border-box; width: 100%; padding: 7px 9px; border: 1px solid #3a3a46; border-radius: 6px; background: #1e1e24; color: inherit; font: inherit; }
   input[type=text]:focus { outline: none; border-color: #9146ff; }
-  .field { position: relative; }
+  .field { position: relative; flex: 1; min-width: 0; }
+  .catrow { display: flex; gap: 10px; align-items: flex-start; }
+  #art { width: 52px; height: 72px; flex: none; margin-top: 17px; border-radius: 4px; background: #26262e; object-fit: cover; }
+  #list li { display: flex; align-items: center; gap: 8px; }
+  #list li .th { width: 26px; height: 36px; flex: none; border-radius: 3px; background: #1e1e24; object-fit: cover; }
   #list { position: absolute; z-index: 5; left: 0; right: 0; top: 100%; margin: 2px 0 0; padding: 4px; list-style: none; max-height: 240px; overflow-y: auto;
           background: #26262e; border: 1px solid #3a3a46; border-radius: 8px; box-shadow: 0 6px 20px rgba(0,0,0,.5); }
   #list li { padding: 6px 8px; border-radius: 5px; cursor: pointer; }
@@ -34,10 +38,13 @@
     <label for="title">Title <span class="count" id="count"></span></label>
     <input type="text" id="title" maxlength="140" placeholder="Stream title">
   </div>
-  <div class="field">
-    <label for="cat">Category</label>
-    <input type="text" id="cat" role="combobox" aria-expanded="false" aria-controls="list" aria-autocomplete="list" placeholder="Search a category (for example: ds, minecraft)">
-    <ul id="list" role="listbox" hidden></ul>
+  <div class="catrow">
+    <img id="art" alt="" hidden>
+    <div class="field">
+      <label for="cat">Category</label>
+      <input type="text" id="cat" role="combobox" aria-expanded="false" aria-controls="list" aria-autocomplete="list" placeholder="Search a category (for example: ds, minecraft)">
+      <ul id="list" role="listbox" hidden></ul>
+    </div>
   </div>
   <div class="row">
     <button type="submit" id="save" disabled>Update</button>
