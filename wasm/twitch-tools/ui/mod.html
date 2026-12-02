@@ -6,7 +6,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <style>
   html, body { margin: 0; height: 100%; background: transparent; overflow: hidden; }
-  #chat { position: absolute; inset: 0; display: flex; flex-direction: column; overflow: hidden; }
+  #chat { position: absolute; inset: 0 0 46px 0; display: flex; flex-direction: column; overflow: hidden; }
   .msg { flex: none; word-wrap: break-word; overflow-wrap: anywhere; transition: opacity .6s; }
   .msg.fade { opacity: 0; }
   .msg .emote { height: 1.4em; vertical-align: middle; margin: 0 .05em; }
@@ -27,9 +27,15 @@
   #pop .row { display: flex; align-items: center; gap: 4px; padding: 2px 4px 2px 8px; }
   #pop .row span { flex: 1; color: #9a9aa6; }
   #pop .it.t { width: auto; padding: 4px 8px; text-align: center; background: #30303a; }
-  #pending { position: absolute; left: 50%; bottom: 8px; transform: translateX(-50%); padding: 4px 10px; border-radius: 12px; background: #9146ff; color: #fff;
+  #send { position: absolute; left: 0; right: 0; bottom: 0; height: 46px; box-sizing: border-box; padding: 8px; display: flex; gap: 8px;
+          background: rgba(20,20,26,.85); border-top: 1px solid #3a3a46; font: 14px system-ui, sans-serif; }
+  #send input { flex: 1; min-width: 0; padding: 0 10px; border: 1px solid #3a3a46; border-radius: 6px; background: #1e1e24; color: #e8e8ec; font: inherit; }
+  #send input:focus { outline: none; border-color: #9146ff; }
+  #send button { padding: 0 14px; border: 1px solid #9146ff; border-radius: 6px; background: #9146ff; color: #fff; font: inherit; cursor: pointer; }
+  #send button:disabled { opacity: .4; cursor: default; }
+  #pending { position: absolute; left: 50%; bottom: 54px; transform: translateX(-50%); padding: 4px 10px; border-radius: 12px; background: #9146ff; color: #fff;
              font: 12px system-ui, sans-serif; pointer-events: none; }
-  #toast { position: absolute; left: 8px; right: 8px; top: 8px; padding: 6px 10px; border-radius: 6px; background: #26262e; color: #e8e8ec;
+  #toast { position: absolute; left: 8px; right: 8px; top: 8px; z-index: 6; padding: 6px 10px; border-radius: 6px; background: #26262e; color: #e8e8ec;
            font: 13px system-ui, sans-serif; border: 1px solid #3a3a46; }
   #toast.bad { border-color: #ff6b6b; color: #ff9b9b; }
   #pending[hidden], #toast[hidden] { display: none; }
@@ -37,6 +43,10 @@
 </head>
 <body>
 <div id="chat"></div>
+<form id="send" autocomplete="off">
+  <input type="text" id="text" maxlength="300" placeholder="Message as you (the streamer)" aria-label="Message as the streamer">
+  <button type="submit" id="go" disabled>Send</button>
+</form>
 <div id="hint" hidden></div>
 <div id="pending" hidden></div>
 <div id="toast" hidden></div>

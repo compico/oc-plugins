@@ -48,6 +48,12 @@ test("checkMeta: chat.moderate требует apiVersion 2", () => {
   assert.match(checkMeta("music", { ...mod, apiVersion: 1 }).join("|"), /разрешение chat\.moderate требует apiVersion не ниже 2/);
 });
 
+test("checkMeta: chat.sendAsStreamer требует apiVersion 2", () => {
+  const as = { ...good, permissions: ["chat.sendAsStreamer"], subscriptions: [] };
+  assert.deepEqual(checkMeta("music", { ...as, apiVersion: 2 }), []);
+  assert.match(checkMeta("music", { ...as, apiVersion: 1 }).join("|"), /разрешение chat\.sendAsStreamer требует apiVersion не ниже 2/);
+});
+
 test("checkMeta: команды чата", () => {
   const cmd = { ...good, permissions: ["chat.command.read"], subscriptions: ["chat.command"], commands: ["np"] };
   assert.deepEqual(checkMeta("music", cmd), []);
