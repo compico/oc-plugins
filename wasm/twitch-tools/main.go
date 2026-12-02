@@ -16,7 +16,7 @@ import (
 	"github.com/compico/overlaycomposer/pkg/ocplugin"
 )
 
-const version = "0.4.0"
+const version = "0.5.0"
 
 // topicChat — топик событий для виджетов: ChatEvent как его прислал OC.
 const topicChat = "chat"
@@ -28,12 +28,16 @@ type Config struct {
 
 var hist = NewHistory(DefaultHistory)
 
+// held — задержанные AutoMod сообщения; не часть истории чата (см. held.go).
+var held Held
+
 func init() {
 	p := ocplugin.New(ocplugin.Meta{
 		ID: "twitch-tools", Name: "Twitch tools", Version: version, Author: "compico",
 		Description: "Всё для Twitch в одном плагине. Сейчас — виджет чата: ники, смайлы, шрифты, цвета и фон настраиваются в редакторе; чат читается на сервере и хранится в плагине, поэтому виден сразу после открытия. В Dashboard — тот же чат с модерацией (удалить сообщение, timeout, бан) и «Stream info»: название и категория стрима с быстрым поиском категорий. Новые возможности появятся здесь же.",
-		Permissions: []string{ocplugin.PermChatRead, ocplugin.PermPublish, ocplugin.PermChatModerate, ocplugin.PermChannel, ocplugin.PermStorage, ocplugin.PermChatAsStreamer}, // events.publish: по нему виджет получает новые сообщения; chat.moderate — удаление, timeout и бан из Dashboard; twitch.channel — название и категория стрима; storage — недавние категории; chat.sendAsStreamer — сообщения от имени стримера из чата Dashboard
-		Events:      []ocplugin.EventDecl{{ID: topicChat, Name: "Chat events", Description: "Сообщения чата и их удаление: message, delete, clear, status"}},
+		Permissions: []string{ocplugin.PermChatRead, ocplugin.PermPublish, ocplugin.PermChatModerate, ocplugin.PermChannel, ocplugin.PermStorage, ocplugin.PermChatAsStreamer, ocplugin.PermChatAutoMod}, // events.publish: по нему виджет получает новые сообщения; chat.moderate — удаление, timeout и бан из Dashboard; twitch.channel — название и категория стрима; storage — недавние категории; chat.sendAsStreamer — сообщения от имени стримера из чата Dashboard; chat.automod — сообщения, задержанные AutoMod, и решения по ним
+		Events: []ocplugin.EventDecl{{ID: topicChat, Name: "Chat events", Description: "Сообщения чата и их удаление: message, delete, clear, status"},
+			{ID: topicAutoMod, Name: "AutoMod held messages", Description: "Сообщения, задержанные AutoMod (hold), и решения по ним (update); только для виджетов Dashboard"}},
 		Widgets: []ocplugin.Widget{{ID: "chat", Name: "Twitch chat", Entry: "index.html", Width: 480, Height: 600, Settings: widgetSettings(), Surfaces: []string{ocplugin.SurfaceOverlay}},
 			// Dashboard: тот же код отображения (ui/chat.js) плюс меню модерации у сообщений; настроек нет — Dashboard их не передаёт.
 			{ID: "chat-mod", Name: "Twitch chat (moderation)", Entry: "mod.html", Width: 480, Height: 600, Surfaces: []string{ocplugin.SurfaceDashboard}},
@@ -52,6 +56,14 @@ func init() {
 		if hist.Apply(ev) {
 			if err := ocplugin.Publish(topicChat, ev); err != nil {
 				ocplugin.Warn("не удалось раздать событие чата: " + err.Error())
+			}
+		}
+	})
+
+	p.OnAutoMod(func(ev ocplugin.AutoModEvent) {
+		if held.Apply(ev) {
+			if err := ocplugin.Publish(topicAutoMod, ev); err != nil {
+				ocplugin.Warn("не удалось раздать событие AutoMod: " + err.Error())
 			}
 		}
 	})
@@ -76,6 +88,30 @@ func init() {
 				return c.Error(400, err.Error())
 			}
 			return c.Error(502, err.Error()) // Twitch или хост: «connect it again», «rate limit exceeded», отказ Twitch
+		}
+		return c.JSON(200, map[string]any{"ok": true})
+	})
+
+	// Задержанные AutoMod сообщения: список при открытии виджета и решение стримера (см. automod.go).
+	p.GET("/held", func(c *ocplugin.Ctx) error {
+		return c.JSON(200, map[string]any{"held": held.List()})
+	})
+	p.POST("/automod", func(c *ocplugin.Ctx) error {
+		var req AutoModRequest
+		if err := c.Bind(&req); err != nil {
+			return c.Error(400, "bad request")
+		}
+		ev, err := held.Resolve(req)
+		switch {
+		case errors.Is(err, errBadAction):
+			return c.Error(400, err.Error())
+		case errors.Is(err, errNotHeld):
+			return c.Error(404, err.Error())
+		case err != nil:
+			return c.Error(502, err.Error()) // хост: «permission denied», «rate limit exceeded», «connect it again»
+		}
+		if err := ocplugin.Publish(topicAutoMod, ev); err != nil {
+			ocplugin.Warn("не удалось раздать решение AutoMod: " + err.Error())
 		}
 		return c.JSON(200, map[string]any{"ok": true})
 	})

@@ -39,9 +39,24 @@
            font: 13px system-ui, sans-serif; border: 1px solid #3a3a46; }
   #toast.bad { border-color: #ff6b6b; color: #ff9b9b; }
   #pending[hidden], #toast[hidden] { display: none; }
+  #held { position: absolute; left: 0; right: 0; top: 0; z-index: 5; max-height: 45%; overflow-y: auto; box-sizing: border-box;
+          background: rgba(46,26,26,.94); border-bottom: 1px solid #7a3b3b; font: 13px system-ui, sans-serif; color: #e8e8ec; }
+  #held[hidden] { display: none; }
+  #held .title { padding: 6px 10px 2px; color: #ffb1b1; font-weight: 600; font-size: 12px; text-transform: uppercase; letter-spacing: .04em; }
+  #held .h { padding: 6px 10px 8px; border-top: 1px solid rgba(255,255,255,.08); }
+  #held .hh { display: flex; gap: 8px; align-items: baseline; }
+  #held .why { color: #ffb1b1; font-size: 12px; }
+  #held .ht { margin: 3px 0 6px; overflow-wrap: anywhere; }
+  #held mark { background: rgba(255,107,107,.35); color: inherit; border-radius: 2px; }
+  #held .hb { display: flex; gap: 6px; }
+  #held button { padding: 3px 12px; border: 1px solid #3a3a46; border-radius: 5px; background: #30303a; color: inherit; font: inherit; cursor: pointer; }
+  #held button.ok { border-color: #3ba55d; color: #8fe0a8; }
+  #held button.no { border-color: #ff6b6b; color: #ff9b9b; }
+  #held button:disabled { opacity: .4; cursor: default; }
 </style>
 </head>
 <body>
+<div id="held" hidden></div>
 <div id="chat"></div>
 <form id="send" autocomplete="off">
   <input type="text" id="text" maxlength="300" placeholder="Message as you (the streamer)" aria-label="Message as the streamer">

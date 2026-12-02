@@ -17,13 +17,13 @@ import { checkChangelog, upTo } from "./changelog.mjs";
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
 const WASM = join(ROOT, "wasm");
 const DIST = join(ROOT, "dist");
-const PERMS = new Set(["storage", "net.http", "net.local", "twitch.redemption", "timer", "events.publish", "chat.send", "chat.command.read", "chat.read", "chat.moderate", "twitch.channel", "chat.sendAsStreamer"]);
-const EVENTS = new Set(["twitch.redemption", "chat.command", "chat.message", "timer", "http.response"]);
+const PERMS = new Set(["storage", "net.http", "net.local", "twitch.redemption", "timer", "events.publish", "chat.send", "chat.command.read", "chat.read", "chat.moderate", "twitch.channel", "chat.sendAsStreamer", "chat.automod"]);
+const EVENTS = new Set(["twitch.redemption", "chat.command", "chat.message", "chat.automod", "timer", "http.response"]);
 // Версия API плагинов (internal/wasmplugins/meta.go: APIVersion): максимальная, которую понимает OC, и с какой версии доступны право и событие.
 const SURFACES = new Set(["overlay", "dashboard", "deck"]);
 const MAX_API = 2;
-const PERM_API = { "chat.read": 2, "chat.moderate": 2, "twitch.channel": 2, "chat.sendAsStreamer": 2 };
-const EVENT_API = { "chat.message": 2 };
+const PERM_API = { "chat.read": 2, "chat.moderate": 2, "twitch.channel": 2, "chat.sendAsStreamer": 2, "chat.automod": 2 };
+const EVENT_API = { "chat.message": 2, "chat.automod": 2 };
 
 export function pluginIds() {
   if (!existsSync(WASM)) return [];
@@ -97,6 +97,7 @@ export function checkMeta(id, m) {
     else if (m.apiVersion < (EVENT_API[s] ?? 1)) e.push(`подписка ${s} требует apiVersion не ниже ${EVENT_API[s]}`);
   }
   if ((m.subscriptions ?? []).includes("twitch.redemption") && !(m.permissions ?? []).includes("twitch.redemption")) e.push("подписка twitch.redemption требует разрешения twitch.redemption");
+  if ((m.subscriptions ?? []).includes("chat.automod") && !(m.permissions ?? []).includes("chat.automod")) e.push("подписка chat.automod требует разрешения chat.automod");
   // Действия для панели Deck: правила те же, что у OC (internal/wasmplugins/meta.go): иначе плагин не запустится.
   const actions = m.actions ?? [];
   if (actions.length > 32) e.push("actions: не больше 32");
