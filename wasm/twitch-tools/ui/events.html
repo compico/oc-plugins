@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Stream events</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  html, body { margin: 0; height: 100%; background: transparent; color: #e8e8ec; font: 14px/1.4 system-ui, "Segoe UI", sans-serif; }
+  #list { box-sizing: border-box; height: 100%; margin: 0; padding: 4px 8px; list-style: none; overflow-y: auto; }
+  #list li { display: flex; gap: 8px; padding: 6px 0; border-bottom: 1px solid rgba(255,255,255,.07); }
+  #list li .ic { flex: none; width: 1.4em; text-align: center; }
+  #list li .tx { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+  #list li .tm { flex: none; color: #9a9aa6; font-size: 12px; }
+  #list li .who { font-weight: 600; }
+  #list li .q { margin-top: 2px; color: #b9b9c4; font-size: 13px; }
+  #list li.raid .who, #list li.gift .who { color: #bf94ff; }
+  #list li.cheer .who { color: #ffcf5c; }
+  #hint { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; text-align: center; padding: 12px;
+          color: #9a9aa6; pointer-events: none; }
+  [hidden] { display: none !important; }
+</style>
+<script src="/plugin-sdk/oc.js"></script>
+</head>
+<body>
+<ul id="list"></ul>
+<div id="hint">No events yet. Follows, subscriptions, gifts, bits and raids will appear here.</div>
+<script src="events.js"></script>
+</body>
+</html>

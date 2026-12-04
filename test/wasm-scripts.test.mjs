@@ -61,6 +61,13 @@ test("checkMeta: chat.automod — право, подписка и apiVersion 2",
   assert.match(checkMeta("music", { ...am, apiVersion: 1 }).join("|"), /apiVersion не ниже 2/);
 });
 
+test("checkMeta: twitch.events — право, подписка и apiVersion 2", () => {
+  const ev = { ...good, permissions: ["twitch.events"], subscriptions: ["twitch.events"], apiVersion: 2 };
+  assert.deepEqual(checkMeta("music", ev), []);
+  assert.match(checkMeta("music", { ...ev, permissions: [] }).join("|"), /подписка twitch\.events требует разрешения twitch\.events/);
+  assert.match(checkMeta("music", { ...ev, apiVersion: 1 }).join("|"), /apiVersion не ниже 2/);
+});
+
 test("checkMeta: команды чата", () => {
   const cmd = { ...good, permissions: ["chat.command.read"], subscriptions: ["chat.command"], commands: ["np"] };
   assert.deepEqual(checkMeta("music", cmd), []);

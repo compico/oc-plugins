@@ -18,7 +18,7 @@ type AutoModRequest struct {
 
 var (
 	errBadHeldAction = errors.New(`action: "allow" or "deny"`)
-	errNotHeld   = errors.New("this message is no longer waiting for a decision")
+	errNotHeld       = errors.New("this message is no longer waiting for a decision")
 )
 
 // Подменяются в тестах.
