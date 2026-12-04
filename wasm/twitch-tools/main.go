@@ -16,7 +16,7 @@ import (
 	"github.com/compico/overlaycomposer/pkg/ocplugin"
 )
 
-const version = "0.5.0"
+const version = "0.6.0"
 
 // topicChat — топик событий для виджетов: ChatEvent как его прислал OC.
 const topicChat = "chat"
@@ -31,18 +31,24 @@ var hist = NewHistory(DefaultHistory)
 // held — задержанные AutoMod сообщения; не часть истории чата (см. held.go).
 var held Held
 
+// feed — последние события канала для виджета «Stream events» (см. events.go).
+var feed Events
+
 func init() {
 	p := ocplugin.New(ocplugin.Meta{
 		ID: "twitch-tools", Name: "Twitch tools", Version: version, Author: "compico",
-		Description: "Всё для Twitch в одном плагине. Сейчас — виджет чата: ники, смайлы, шрифты, цвета и фон настраиваются в редакторе; чат читается на сервере и хранится в плагине, поэтому виден сразу после открытия. В Dashboard — тот же чат с модерацией (удалить сообщение, timeout, бан) и «Stream info»: название и категория стрима с быстрым поиском категорий. Новые возможности появятся здесь же.",
-		Permissions: []string{ocplugin.PermChatRead, ocplugin.PermPublish, ocplugin.PermChatModerate, ocplugin.PermChannel, ocplugin.PermStorage, ocplugin.PermChatAsStreamer, ocplugin.PermChatAutoMod}, // events.publish: по нему виджет получает новые сообщения; chat.moderate — удаление, timeout и бан из Dashboard; twitch.channel — название и категория стрима; storage — недавние категории; chat.sendAsStreamer — сообщения от имени стримера из чата Dashboard; chat.automod — сообщения, задержанные AutoMod, и решения по ним
+		Description: "Всё для Twitch в одном плагине. Сейчас — виджет чата: ники, смайлы, шрифты, цвета и фон настраиваются в редакторе; чат читается на сервере и хранится в плагине, поэтому виден сразу после открытия. В Dashboard — тот же чат с модерацией (удалить сообщение, timeout, бан) и «Stream info»: название и категория стрима с быстрым поиском категорий, «Stream events»: фоллоу, подписки, подарки, биты и рейды. Новые возможности появятся здесь же.",
+		Permissions: []string{ocplugin.PermChatRead, ocplugin.PermPublish, ocplugin.PermChatModerate, ocplugin.PermChannel, ocplugin.PermStorage, ocplugin.PermChatAsStreamer, ocplugin.PermChatAutoMod, ocplugin.PermTwitchEvents}, // events.publish: по нему виджет получает новые сообщения; chat.moderate — удаление, timeout и бан из Dashboard; twitch.channel — название и категория стрима; storage — недавние категории; chat.sendAsStreamer — сообщения от имени стримера из чата Dashboard; chat.automod — сообщения, задержанные AutoMod, и решения по ним; twitch.events — события канала (фоллоу, подписки, подарки, биты, рейды)
 		Events: []ocplugin.EventDecl{{ID: topicChat, Name: "Chat events", Description: "Сообщения чата и их удаление: message, delete, clear, status"},
-			{ID: topicAutoMod, Name: "AutoMod held messages", Description: "Сообщения, задержанные AutoMod (hold), и решения по ним (update); только для виджетов Dashboard"}},
+			{ID: topicAutoMod, Name: "AutoMod held messages", Description: "Сообщения, задержанные AutoMod (hold), и решения по ним (update); только для виджетов Dashboard"},
+			{ID: topicEvents, Name: "Channel events", Description: "Фоллоу, подписки, подарки, биты и входящие рейды; только для виджетов Dashboard"}},
 		Widgets: []ocplugin.Widget{{ID: "chat", Name: "Twitch chat", Entry: "index.html", Width: 480, Height: 600, Settings: widgetSettings(), Surfaces: []string{ocplugin.SurfaceOverlay}},
 			// Dashboard: тот же код отображения (ui/chat.js) плюс меню модерации у сообщений; настроек нет — Dashboard их не передаёт.
 			{ID: "chat-mod", Name: "Twitch chat (moderation)", Entry: "mod.html", Width: 480, Height: 600, Surfaces: []string{ocplugin.SurfaceDashboard}},
 			// Dashboard: название и категория стрима.
 			{ID: "stream", Name: "Stream info", Entry: "stream.html", Width: 480, Height: 220, Surfaces: []string{ocplugin.SurfaceDashboard}},
+			// Dashboard: лента событий канала.
+			{ID: "events", Name: "Stream events", Entry: "events.html", Width: 360, Height: 480, Surfaces: []string{ocplugin.SurfaceDashboard}},
 		},
 		ConfigSchema: map[string]any{
 			"historySize": map[string]any{
@@ -64,6 +70,14 @@ func init() {
 		if held.Apply(ev) {
 			if err := ocplugin.Publish(topicAutoMod, ev); err != nil {
 				ocplugin.Warn("не удалось раздать событие AutoMod: " + err.Error())
+			}
+		}
+	})
+
+	p.OnChannelEvent(func(ev ocplugin.ChannelEvent) {
+		if feed.Apply(ev) {
+			if err := ocplugin.Publish(topicEvents, ev); err != nil {
+				ocplugin.Warn("не удалось раздать событие канала: " + err.Error())
 			}
 		}
 	})
@@ -114,6 +128,11 @@ func init() {
 			ocplugin.Warn("не удалось раздать решение AutoMod: " + err.Error())
 		}
 		return c.JSON(200, map[string]any{"ok": true})
+	})
+
+	// Лента событий канала: виджет берёт её при открытии, затем живёт по подписке на topicEvents.
+	p.GET("/events", func(c *ocplugin.Ctx) error {
+		return c.JSON(200, map[string]any{"events": feed.List()})
 	})
 
 	// Сообщение стримера из чата Dashboard (см. send.go).
