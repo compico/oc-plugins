@@ -9,17 +9,23 @@ function note(s, bad) {
 (function () {
   var f = document.getElementById("send"), text = document.getElementById("text"), go = document.getElementById("go");
   text.addEventListener("input", function () { go.disabled = !text.value.trim(); });
-  f.addEventListener("submit", function (e) {
-    e.preventDefault();
+  // Страница плагина открыта под CSP «sandbox allow-scripts» без allow-forms: браузер не вызывает submit у формы, поэтому
+  // отправку ловим сами — по клику на кнопку и по Enter (не во время набора через IME и не с Shift).
+  function send() {
     var t = text.value.trim();
-    if (!t || typeof oc === "undefined" || !oc.hosted) return;
+    if (!t || text.readOnly || typeof oc === "undefined" || !oc.hosted) return;
     go.disabled = true; text.readOnly = true;
     oc.plugin.call("POST", "/send", { body: { text: t } }).then(function (r) {
       text.readOnly = false;
       if (r.status >= 400) { go.disabled = false; note((r.body && r.body.error) || "Failed (" + r.status + ")", true); return; }
       text.value = ""; text.focus();
     }, function (err) { text.readOnly = false; go.disabled = false; note("Plugin error: " + (err && err.message ? err.message : err), true); });
+  }
+  go.addEventListener("click", send);
+  text.addEventListener("keydown", function (e) {
+    if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); send(); }
   });
+  f.addEventListener("submit", function (e) { e.preventDefault(); });
 })();
 
 // Сообщения, которые AutoMod задержал до решения стримера (право chat.automod). Они приходят отдельным топиком «automod», а не в чат:

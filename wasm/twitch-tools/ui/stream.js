@@ -90,6 +90,7 @@
     if (e.key === "ArrowDown") { e.preventDefault(); if (list.hidden) { show(true); } else move(1); }
     else if (e.key === "ArrowUp") { e.preventDefault(); move(-1); }
     else if (e.key === "Enter" && !list.hidden && active >= 0 && items[active]) { e.preventDefault(); choose(items[active]); }
+    else if (e.key === "Enter" && !e.isComposing) { e.preventDefault(); submit(); }
     else if (e.key === "Escape" && !list.hidden) { e.preventDefault(); show(false); }
   });
   title.addEventListener("input", function () { refresh(); say(""); });
@@ -110,10 +111,11 @@
     }, function (e) { say("Plugin error: " + (e && e.message ? e.message : e), "bad"); });
   }
 
-  $("f").addEventListener("submit", function (e) {
-    e.preventDefault();
+  // Страница плагина открыта под CSP «sandbox allow-scripts» без allow-forms: браузер не вызывает submit у формы, поэтому
+  // сохранение ловим сами — по клику на кнопку и по Enter в полях (в списке категорий Enter выбирает пункт).
+  function submit() {
     var d = dirty();
-    if (!d.any) return;
+    if (!d.any || save.disabled) return;
     var body = {};
     if (d.title) body.title = title.value.trim();
     if (d.cat) { body.gameId = picked.id; body.gameName = picked.name; }
@@ -128,7 +130,12 @@
       refresh(); load();
       setTimeout(function () { if (msg.className === "ok") say(""); }, 3000);
     }, function (e2) { say("Plugin error: " + (e2 && e2.message ? e2.message : e2), "bad"); refresh(); });
+  }
+  save.addEventListener("click", submit);
+  title.addEventListener("keydown", function (e) {
+    if (e.key === "Enter" && !e.isComposing) { e.preventDefault(); submit(); }
   });
+  $("f").addEventListener("submit", function (e) { e.preventDefault(); });
 
   oc.ready.then(function () { refresh(); load(); });
   window.addEventListener("focus", function () { if (!dirty().any) load(); });
