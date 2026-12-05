@@ -13,6 +13,7 @@
     maxMessages: Math.max(1, num("maxMessages", 20)), fadeSeconds: Math.max(0, num("fadeSeconds", 0)),
     direction: str("direction", "bottom"), gap: num("gap", 6),
     hideCommands: bool("hideCommands", true), showEmotes: bool("showEmotes", true),
+    showBadges: bool("showBadges", true), showSubs: bool("showSubs", true), showRaids: bool("showRaids", true), showStreaks: bool("showStreaks", true),
     show7tv: bool("show7tv", true), showBttv: bool("showBttv", true), showFfz: bool("showFfz", true),
     ignore: str("ignoreUsers", "nightbot,streamelements,moobot").toLowerCase().split(",").map(function (s) { return s.trim(); }).filter(Boolean),
     msgFont: str("msgFont", "Segoe UI"), msgSize: num("msgSize", 28), msgColor: str("msgColor", "#ffffff"), msgBold: bool("msgBold", false), shadow: bool("shadow", true),
@@ -63,6 +64,12 @@
   // Смайлы выводятся только картинками по ссылке из parts; всё остальное — текстом (textContent), HTML из сообщений не строится.
   function accept(m, replay) {
     var login = String(m.login || "").toLowerCase();
+    if (m.notice) {
+      if (!noticeOn(m.notice) || hasMessage(m.id)) return;
+      if (replay && S.fadeSeconds > 0 && m.timestamp && Date.now() - m.timestamp > S.fadeSeconds * 1000) return;
+      addNotice(m, login);
+      return;
+    }
     if (S.ignore.indexOf(login) >= 0) return;
     if (S.hideCommands && String(m.text || "")[0] === "!") return;
     if (hasMessage(m.id)) return;
@@ -97,9 +104,10 @@
     return false;
   }
 
-  function addMessage(m, login) {
+  // Общая заготовка строки чата: оформление из настроек.
+  function newEl(m, login, cls) {
     var el = document.createElement("div");
-    el.className = "msg" + (m.action ? " action" : "");
+    el.className = cls;
     if (m.id) el.dataset.id = m.id;
     el.dataset.login = login;
     el.style.marginTop = S.direction === "bottom" ? S.gap + "px" : "0";
@@ -112,19 +120,37 @@
     el.style.color = S.msgColor;
     el.style.fontWeight = S.msgBold ? "700" : "400";
     if (S.shadow) el.style.textShadow = "0 1px 3px rgba(0,0,0,.85), 0 0 2px rgba(0,0,0,.8)";
+    return el;
+  }
 
-    var n = document.createElement("span");
-    n.className = "nick";
-    n.textContent = (m.displayName || login) + S.separator;
-    n.style.fontFamily = fontStack(S.nickFont);
-    n.style.fontSize = S.nickSize + "px";
-    n.style.fontWeight = S.nickBold ? "700" : "400";
-    n.style.color = S.useTwitchColor ? (/^#[0-9a-f]{6}$/i.test(m.color || "") ? m.color : fallbackColor(login)) : S.nickColor;
+  // Строка попадает в чат; лишнее старое убирается, у исчезающих сообщений ставится таймер.
+  function place(el) {
+    if (S.direction === "top") chat.insertBefore(el, chat.firstChild); else chat.appendChild(el);
+    trim();
+    if (S.fadeSeconds > 0) {
+      setTimeout(function () { el.classList.add("fade"); setTimeout(function () { el.remove(); }, 700); }, S.fadeSeconds * 1000);
+    }
+  }
 
-    var t = document.createElement("span");
-    t.className = "text";
+  // Значки перед ником: картинки только с адресов Twitch, подпись — всплывающая подсказка.
+  var SAFE_BADGE = /^https:\/\/static-cdn\.jtvnw\.net\/badges\/v1\/[A-Za-z0-9-]+\/[1-4]$/;
+  function badgesEl(m) {
+    var list = (m.badgeImages || []).filter(function (b) { return b && SAFE_BADGE.test(String(b.url || "")); });
+    if (!S.showBadges || !list.length) return null;
+    var box = document.createElement("span");
+    box.className = "badges";
+    list.forEach(function (b) {
+      var img = document.createElement("img");
+      img.className = "badge"; img.src = b.url; img.alt = b.title || b.set || ""; img.title = b.title || b.set || "";
+      box.appendChild(img);
+    });
+    return box;
+  }
+
+  // Куски текста: смайлы картинками, остальное текстом. Смайл «нулевой ширины» ложится поверх предыдущего смайла
+  // (между ними только пробелы); без него рисуется обычным.
+  function fillParts(t, m) {
     var parts = m.parts && m.parts.length ? m.parts : [{ text: m.text || "" }];
-    // Смайл «нулевой ширины» ложится поверх предыдущего смайла (между ними только пробелы); без него рисуется обычным.
     var prev = null;
     parts.forEach(function (p) {
       if (p.emote) {
@@ -152,8 +178,57 @@
         if (/\S/.test(s)) prev = null;
       }
     });
+  }
+
+  // Служебное сообщение Twitch (подписка, рейд, серия просмотров): плашка с готовым текстом Twitch и, если зритель что-то
+  // приложил, его сообщением ниже. Текст — только textContent.
+  var NOTICE_ICON = { sub: "\u2605", resub: "\u2605", subgift: "\uD83C\uDF81", submysterygift: "\uD83C\uDF81", raid: "\u2691", watchstreak: "\uD83D\uDD25" };
+  function noticeOn(n) {
+    switch (n.kind) {
+      case "sub": case "resub": case "subgift": case "submysterygift": return S.showSubs;
+      case "raid": return S.showRaids;
+      case "watchstreak": return S.showStreaks;
+    }
+    return false;
+  }
+  function addNotice(m, login) {
+    var n = m.notice;
+    var el = newEl(m, login, "msg notice " + String(n.kind).replace(/[^a-z]/g, ""));
+    var head = document.createElement("div");
+    head.className = "nhead";
+    var ic = document.createElement("span");
+    ic.className = "nicon"; ic.textContent = NOTICE_ICON[n.kind] || "\u2022";
+    var tx = document.createElement("span");
+    tx.className = "ntext"; tx.textContent = n.text || "";
+    head.append(ic, tx);
+    el.appendChild(head);
+    if (m.text) {
+      var t = document.createElement("div");
+      t.className = "text nmsg";
+      fillParts(t, m);
+      el.appendChild(t);
+    }
+    place(el);
+  }
+
+  function addMessage(m, login) {
+    var el = newEl(m, login, "msg" + (m.action ? " action" : ""));
+
+    var n = document.createElement("span");
+    n.className = "nick";
+    n.textContent = (m.displayName || login) + S.separator;
+    n.style.fontFamily = fontStack(S.nickFont);
+    n.style.fontSize = S.nickSize + "px";
+    n.style.fontWeight = S.nickBold ? "700" : "400";
+    n.style.color = S.useTwitchColor ? (/^#[0-9a-f]{6}$/i.test(m.color || "") ? m.color : fallbackColor(login)) : S.nickColor;
+
+    var t = document.createElement("span");
+    t.className = "text";
+    fillParts(t, m);
     if (m.action) t.style.color = n.style.color;
 
+    var bd = badgesEl(m);
+    if (bd) el.appendChild(bd);
     el.append(n, t);
     if (moderation && canModerate(m)) {
       el.style.paddingRight = (S.padding + 30) + "px";
@@ -163,11 +238,7 @@
       b.onclick = function (e) { e.stopPropagation(); openMenu(b, m); };
       el.appendChild(b);
     }
-    if (S.direction === "top") chat.insertBefore(el, chat.firstChild); else chat.appendChild(el);
-    trim();
-    if (S.fadeSeconds > 0) {
-      setTimeout(function () { el.classList.add("fade"); setTimeout(function () { el.remove(); }, 700); }, S.fadeSeconds * 1000);
-    }
+    place(el);
   }
 
   // Убираем самые старые сообщения: по количеству и пока всё не помещается по высоте.
@@ -268,11 +339,11 @@
     else showHint("");
   }
 
-  // События плагина: {event: message|delete|clear|status, ...} — тот же формат, что присылает OC.
+  // События плагина: {event: message|notice|delete|clear|status, ...} — тот же формат, что присылает OC.
   function apply(ev, replay) {
     if (!ev) return;
     if (pop && popAnchor && !popAnchor.isConnected) closeMenu();
-    if (ev.event === "message" && ev.message) { if (!replay && paused()) { pending.push(ev.message); showPending(); } else accept(ev.message, replay); }
+    if ((ev.event === "message" || ev.event === "notice") && ev.message) { if (!replay && paused()) { pending.push(ev.message); showPending(); } else accept(ev.message, replay); }
     else if (ev.event === "delete") { if (ev.targetId) pending = pending.filter(function (m) { return m.id !== ev.targetId; }); if (ev.targetId) removeById(ev.targetId); else if (ev.login) clearChat(ev.login); }
     else if (ev.event === "clear") clearChat(ev.login);
     else if (ev.event === "status") status(ev);

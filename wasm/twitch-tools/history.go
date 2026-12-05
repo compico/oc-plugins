@@ -65,7 +65,7 @@ func (h *History) trim() {
 // Apply применяет событие чата к истории. Возвращает true, если событие нужно раздать виджетам.
 func (h *History) Apply(ev ocplugin.ChatEvent) bool {
 	switch ev.Event {
-	case "message":
+	case "message", "notice": // служебные сообщения (подписка, рейд, серия просмотров) стоят в чате наравне с сообщениями
 		if ev.Message == nil {
 			return false
 		}
