@@ -10,6 +10,13 @@
   .msg { flex: none; word-wrap: break-word; overflow-wrap: anywhere; transition: opacity .6s; }
   .msg.fade { opacity: 0; }
   .msg .emote { height: 1.4em; vertical-align: middle; margin: 0 .05em; }
+  .msg .badges { margin-right: .25em; white-space: nowrap; }
+  .msg .badge { height: 1.1em; vertical-align: middle; margin-right: .15em; }
+  .msg.notice { border-left: 4px solid #9146ff; padding-left: 10px !important; font-weight: 600; }
+  .msg.notice.raid { border-left-color: #ff8a1f; }
+  .msg.notice.watchstreak { border-left-color: #3ecf5b; }
+  .msg.notice .nicon { margin-right: .4em; }
+  .msg.notice .nmsg { margin-top: 2px; font-weight: 400; }
   .msg .estack { position: relative; display: inline-block; vertical-align: middle; line-height: 0; margin: 0 .05em; }
   .msg .estack .emote { margin: 0; vertical-align: top; }
   .msg .estack .emote.over { position: absolute; left: 50%; top: 0; transform: translateX(-50%); }

@@ -35,6 +35,33 @@ func TestHistoryKeepsLastMessagesInOrder(t *testing.T) {
 	}
 }
 
+func TestHistoryKeepsNotices(t *testing.T) {
+	h := NewHistory(10)
+	n := ocplugin.ChatEvent{Event: "notice", Channel: "c", Message: &ocplugin.ChatMessage{ID: "n1", Login: "viewer",
+		Notice:      &ocplugin.ChatNotice{Kind: ocplugin.NoticeWatchStreak, Text: "viewer watched 3 consecutive streams", Streak: 3},
+		BadgeImages: []ocplugin.ChatBadge{{Set: "subscriber", Version: "1", URL: "https://static-cdn.jtvnw.net/badges/v1/a/3"}}}}
+	h.Apply(msgEv("a", "alice"))
+	if !h.Apply(n) {
+		t.Fatal("служебное сообщение нужно раздать виджетам")
+	}
+	if h.Apply(ocplugin.ChatEvent{Event: "notice"}) {
+		t.Fatal("notice без тела не раздаётся")
+	}
+	l := h.Messages()
+	if got := ids(h); got != "a,n1," {
+		t.Fatalf("история: %s", got)
+	}
+	// поля notice и значков доходят до виджета без потерь
+	if l[1].Notice == nil || l[1].Notice.Kind != "watchstreak" || l[1].Notice.Streak != 3 || len(l[1].BadgeImages) != 1 {
+		t.Fatalf("%+v", l[1])
+	}
+	// удаление по логину убирает и плашки пользователя
+	h.Apply(ocplugin.ChatEvent{Event: "delete", Login: "viewer"})
+	if got := ids(h); got != "a," {
+		t.Fatalf("после delete: %s", got)
+	}
+}
+
 func TestHistoryDeleteByIDAndByLogin(t *testing.T) {
 	h := NewHistory(10)
 	h.Apply(msgEv("a", "alice"))
