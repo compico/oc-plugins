@@ -13,6 +13,7 @@
     maxMessages: Math.max(1, num("maxMessages", 20)), fadeSeconds: Math.max(0, num("fadeSeconds", 0)),
     direction: str("direction", "bottom"), gap: num("gap", 6),
     hideCommands: bool("hideCommands", true), showEmotes: bool("showEmotes", true),
+    show7tv: bool("show7tv", true), showBttv: bool("showBttv", true), showFfz: bool("showFfz", true),
     ignore: str("ignoreUsers", "nightbot,streamelements,moobot").toLowerCase().split(",").map(function (s) { return s.trim(); }).filter(Boolean),
     msgFont: str("msgFont", "Segoe UI"), msgSize: num("msgSize", 28), msgColor: str("msgColor", "#ffffff"), msgBold: bool("msgBold", false), shadow: bool("shadow", true),
     nickFont: str("nickFont", "Segoe UI"), nickSize: num("nickSize", 28), nickBold: bool("nickBold", true),
@@ -77,7 +78,24 @@
     else chat.querySelectorAll(".msg").forEach(function (e) { if (e.dataset.login === login.toLowerCase()) e.remove(); });
   }
 
-  function safeURL(u) { return /^https:\/\/static-cdn\.jtvnw\.net\/emoticons\/v2\/[A-Za-z0-9_]+\/[a-z]+\/[a-z]+\/[0-9.]+$/.test(String(u || "")); }
+  // Картинки смайлов принимаются только с адресов, которые строит хост: Twitch, 7TV, BTTV, FFZ.
+  var SAFE = [
+    /^https:\/\/static-cdn\.jtvnw\.net\/emoticons\/v2\/[A-Za-z0-9_]+\/[a-z]+\/[a-z]+\/[0-9.]+$/,
+    /^https:\/\/cdn\.7tv\.app\/emote\/[A-Za-z0-9]+\/[0-9]x\.(webp|avif|png|gif)$/,
+    /^https:\/\/cdn\.betterttv\.net\/emote\/[A-Za-z0-9]+\/[0-9]x(\.(webp|png|gif))?$/,
+    /^https:\/\/cdn\.frankerfacez\.com\/emote\/[0-9]+\/[0-9]+(\.(webp|png))?$/
+  ];
+  function safeURL(u) { u = String(u || ""); return SAFE.some(function (re) { return re.test(u); }); }
+  // Показан ли смайл этого сервиса (provider пуст у смайлов Twitch).
+  function providerOn(p) {
+    switch (p.provider) {
+      case "": case undefined: return S.showEmotes;
+      case "7tv": return S.show7tv;
+      case "bttv": return S.showBttv;
+      case "ffz": return S.showFfz;
+    }
+    return false;
+  }
 
   function addMessage(m, login) {
     var el = document.createElement("div");
@@ -106,15 +124,33 @@
     var t = document.createElement("span");
     t.className = "text";
     var parts = m.parts && m.parts.length ? m.parts : [{ text: m.text || "" }];
+    // Смайл «нулевой ширины» ложится поверх предыдущего смайла (между ними только пробелы); без него рисуется обычным.
+    var prev = null;
     parts.forEach(function (p) {
       if (p.emote) {
-        if (S.showEmotes && safeURL(p.url)) {
+        if (S.showEmotes && providerOn(p) && safeURL(p.url)) {
           var img = document.createElement("img");
           img.className = "emote"; img.alt = p.name || ""; img.title = p.name || "";
           img.src = p.url;
-          t.appendChild(img);
-        } else t.appendChild(document.createTextNode(p.name || ""));
-      } else t.appendChild(document.createTextNode(p.text || ""));
+          if (p.zeroWidth && prev) {
+            img.className = "emote over";
+            prev.appendChild(img);
+          } else {
+            var box = document.createElement("span");
+            box.className = "estack";
+            box.appendChild(img);
+            t.appendChild(box);
+            prev = box;
+          }
+        } else {
+          t.appendChild(document.createTextNode(p.name || ""));
+          prev = null;
+        }
+      } else {
+        var s = p.text || "";
+        t.appendChild(document.createTextNode(s));
+        if (/\S/.test(s)) prev = null;
+      }
     });
     if (m.action) t.style.color = n.style.color;
 
