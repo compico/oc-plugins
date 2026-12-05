@@ -22,6 +22,9 @@ func widgetSettings() []ocplugin.WidgetSetting {
 		{Key: "ignoreUsers", Label: "Ignore users", Type: "string", Group: gMessages, Default: "nightbot,streamelements,moobot",
 			Help: "Через запятую, регистр не важен"},
 		{Key: "showEmotes", Label: "Show Twitch emotes", Type: "bool", Group: gMessages, Default: true},
+		{Key: "show7tv", Label: "Show 7TV emotes", Type: "bool", Group: gMessages, Default: true},
+		{Key: "showBttv", Label: "Show BTTV emotes", Type: "bool", Group: gMessages, Default: true},
+		{Key: "showFfz", Label: "Show FFZ emotes", Type: "bool", Group: gMessages, Default: true},
 
 		{Key: "msgFont", Label: "Font", Type: "font", Group: gText, Default: "Segoe UI"},
 		{Key: "msgSize", Label: "Size, px", Type: "number", Group: gText, Default: 28, Min: ptr(8), Max: ptr(200)},

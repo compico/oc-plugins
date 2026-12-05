@@ -10,6 +10,9 @@
   .msg { flex: none; word-wrap: break-word; overflow-wrap: anywhere; transition: opacity .6s; }
   .msg.fade { opacity: 0; }
   .msg .emote { height: 1.4em; vertical-align: middle; margin: 0 .05em; }
+  .msg .estack { position: relative; display: inline-block; vertical-align: middle; line-height: 0; margin: 0 .05em; }
+  .msg .estack .emote { margin: 0; vertical-align: top; }
+  .msg .estack .emote.over { position: absolute; left: 50%; top: 0; transform: translateX(-50%); }
   .msg.action .text { font-style: italic; }
   #hint[hidden] { display: none; }
   #hint { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; text-align: center;
